@@ -1,0 +1,21 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: log-script
+  namespace: shop
+data:
+  log.sh: |
+    run=$(date +%s)
+    seq=0
+
+    while true; do
+      seq=$((seq + 1))
+
+      if [ $((seq % ${ERROR_EVERY:-20})) -eq 0 ]; then
+        echo "level=error app=$APP run=$run seq=$seq msg=\"payment failed\""
+      else
+        echo "level=info app=$APP run=$run seq=$seq msg=\"order placed\""
+      fi
+
+      sleep 0.2
+    done
