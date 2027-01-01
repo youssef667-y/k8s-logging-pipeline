@@ -30,12 +30,17 @@ while ($true) {
 }
 
 Write-Host '3/5 Starting the cluster'
-minikube start -p logs --nodes 3 --driver docker --container-runtime containerd --cpus 2 --memory 2400 --keep-context
-Assert-Success 'minikube could not start the cluster.'
+cmd /c 'minikube status -p logs >nul 2>&1'
+if ($LASTEXITCODE -eq 0) {
+    Write-Host 'The cluster is already running'
+} else {
+    minikube start -p logs --nodes 3 --driver docker --container-runtime containerd --cpus 2 --memory 2400 --keep-context
+    Assert-Success 'minikube could not start the cluster.'
+}
 kubectl --context logs wait --for=condition=Ready nodes --all --timeout=5m
 Assert-Success 'Some nodes are not ready.'
 
-Write-Host '4/5 Applying the files and waiting for the pods'
+Write-Host '4/5 Applying the files and waiting for the pods. The first run downloads the images, which can take a while'
 kubectl --context logs apply -k $k8s
 Assert-Success 'kubectl could not apply the files.'
 $workloads = @(
@@ -46,7 +51,7 @@ $workloads = @(
     @('shop', 'deployment/payment')
 )
 foreach ($w in $workloads) {
-    kubectl --context logs -n $w[0] rollout status $w[1] --timeout=10m
+    kubectl --context logs -n $w[0] rollout status $w[1] --timeout=30m
     Assert-Success "$($w[1]) is not ready."
 }
 

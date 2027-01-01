@@ -37,7 +37,7 @@ Each log line has a counter (`seq`), so a gap in the numbers shows exactly which
 
 ## Run it
 
-You need Docker, minikube, kubectl and an AWS account.
+You need Windows with PowerShell, Docker Desktop, minikube, kubectl and an AWS account.
 
 **1. In AWS,** create a private S3 bucket and an IAM user that can only use that bucket (`s3:ListBucket`, `s3:GetObject`, `s3:PutObject`, `s3:DeleteObject`). Put your bucket name and region in `k8s/30-loki-config.yaml`.
 
@@ -55,19 +55,20 @@ AWS_SECRET_ACCESS_KEY=<secret>
 
 **3. Create the cluster, deploy everything and open Grafana:**
 
-```bash
-minikube start -p logs --nodes 3 --driver docker --container-runtime containerd --cpus 2 --memory 2400
-kubectl apply -k k8s
-kubectl -n logging port-forward svc/grafana 3000:3000
+```powershell
+.\scripts\up.ps1
+kubectl --context logs -n logging port-forward svc/grafana 3000:3000
 ```
+
+The script starts a 3-node cluster, applies everything, waits for the pods, and checks that logs reach Loki. The first run downloads the images, so it can take 30 minutes on a slow connection.
 
 Go to http://localhost:3000, log in as `admin`, and open the **Shop logs** dashboard.
 
 **4. Cause a spike,** then stop it:
 
-```bash
-kubectl -n shop set env deployment/payment ERROR_EVERY=2
-kubectl -n shop set env deployment/payment ERROR_EVERY-
+```powershell
+kubectl --context logs -n shop set env deployment/payment ERROR_EVERY=2
+kubectl --context logs -n shop set env deployment/payment ERROR_EVERY-
 ```
 
 **Clean up:** run `minikube delete -p logs`, then delete the bucket and the IAM user in AWS.
@@ -81,6 +82,5 @@ kubectl -n shop set env deployment/payment ERROR_EVERY-
 
 - Break each part on purpose and measure how many logs are lost
 - Alerts when logs stop arriving
-- One command to rebuild everything
 
 This is a learning project. It runs a single Loki, so it isn't ready for production.

@@ -18,6 +18,7 @@ metadata:
   namespace: logging
 spec:
   replicas: 1
+  progressDeadlineSeconds: 1800
   selector:
     matchLabels:
       app: grafana
