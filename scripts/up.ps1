@@ -1,7 +1,7 @@
 $ErrorActionPreference = 'Stop'
 
 $k8s = Join-Path (Split-Path $PSScriptRoot) 'k8s'
-$lokiKeys = Join-Path $k8s 'secrets\loki-s3.env'
+$requiredFiles = @('loki-s3.env', 'grafana-sns.env')
 $grafanaPassword = Join-Path $k8s 'secrets\grafana-admin.env'
 
 function Assert-Success($message) {
@@ -9,8 +9,10 @@ function Assert-Success($message) {
 }
 
 Write-Host '1/5 Checking the secret files'
-if (-not (Test-Path $lokiKeys)) {
-    throw "Missing $lokiKeys. The README explains how to create it."
+foreach ($name in $requiredFiles) {
+    if (-not (Test-Path (Join-Path $k8s "secrets\$name"))) {
+        throw "Missing k8s\secrets\$name. The README explains how to create it."
+    }
 }
 if (-not (Test-Path $grafanaPassword)) {
     $bytes = New-Object byte[] 16

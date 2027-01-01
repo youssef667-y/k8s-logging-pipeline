@@ -10,6 +10,7 @@ resources:
   - 40-grafana.yaml
   - 41-grafana-datasource.yaml
   - 42-grafana-dashboard.yaml
+  - 43-grafana-alerts.yaml
   - 50-alloy-rbac.yaml
   - 51-alloy-config.yaml
   - 52-alloy.yaml
@@ -22,3 +23,7 @@ secretGenerator:
     namespace: logging
     envs:
       - secrets/loki-s3.env
+  - name: grafana-sns
+    namespace: logging
+    envs:
+      - secrets/grafana-sns.env

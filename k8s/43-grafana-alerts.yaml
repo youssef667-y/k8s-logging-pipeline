@@ -1,0 +1,113 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-alerts
+  namespace: logging
+data:
+  contact-point.yaml: |
+    apiVersion: 1
+    contactPoints:
+      - orgId: 1
+        name: aws-sns
+        receivers:
+          - uid: aws-sns
+            type: sns
+            settings:
+              topic_arn: $SNS_TOPIC_ARN
+              sigv4:
+                region: eu-north-1
+              subject: '{{ .Status }}: {{ .CommonLabels.alertname }}'
+              message: '{{ range .Alerts }}{{ .Status }}: {{ .Annotations.summary }}{{ "\n" }}{{ end }}'
+
+  policy.yaml: |
+    apiVersion: 1
+    policies:
+      - orgId: 1
+        receiver: aws-sns
+        group_by: [alertname]
+        group_wait: 30s
+        group_interval: 1m
+        repeat_interval: 4h
+
+  rules.yaml: |
+    apiVersion: 1
+    groups:
+      - orgId: 1
+        name: pipeline
+        folder: Alerts
+        interval: 1m
+        rules:
+          - uid: logs-stopped
+            title: Logs stopped arriving
+            condition: B
+            for: 1m
+            noDataState: Alerting
+            execErrState: KeepLast
+            annotations:
+              summary: No logs from the shop namespace in the last 5 minutes.
+            data:
+              - refId: A
+                datasourceUid: loki
+                relativeTimeRange: {from: 300, to: 0}
+                model:
+                  refId: A
+                  expr: sum(count_over_time({namespace="shop"}[5m]))
+                  queryType: instant
+              - refId: B
+                datasourceUid: __expr__
+                model:
+                  refId: B
+                  type: threshold
+                  expression: A
+                  conditions:
+                    - evaluator: {type: lt, params: [1]}
+
+          - uid: loki-unreachable
+            title: Loki is unreachable
+            condition: B
+            for: 1m
+            noDataState: Alerting
+            execErrState: Alerting
+            annotations:
+              summary: Grafana cannot query Loki.
+            data:
+              - refId: A
+                datasourceUid: loki
+                relativeTimeRange: {from: 60, to: 0}
+                model:
+                  refId: A
+                  expr: sum(count_over_time({namespace="shop"}[1m])) or vector(0)
+                  queryType: instant
+              - refId: B
+                datasourceUid: __expr__
+                model:
+                  refId: B
+                  type: threshold
+                  expression: A
+                  conditions:
+                    - evaluator: {type: lt, params: [0]}
+
+          - uid: too-many-errors
+            title: Too many errors
+            condition: B
+            for: 5m
+            noDataState: OK
+            execErrState: KeepLast
+            annotations:
+              summary: 'App {{ $labels.app }} logs more than 60 errors per minute. Normal is about 30.'
+            data:
+              - refId: A
+                datasourceUid: loki
+                relativeTimeRange: {from: 60, to: 0}
+                model:
+                  refId: A
+                  expr: sum by (app) (count_over_time({namespace="shop", level="error"}[1m]))
+                  queryType: instant
+              - refId: B
+                datasourceUid: __expr__
+                model:
+                  refId: B
+                  type: threshold
+                  expression: A
+                  conditions:
+                    - evaluator: {type: gt, params: [60]}
