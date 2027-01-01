@@ -41,18 +41,22 @@ You need Docker, minikube, kubectl and an AWS account.
 
 **1. In AWS,** create a private S3 bucket and an IAM user that can only use that bucket (`s3:ListBucket`, `s3:GetObject`, `s3:PutObject`, `s3:DeleteObject`). Put your bucket name and region in `k8s/30-loki-config.yaml`.
 
-**2. Create the cluster and the secrets:**
+**2. Create two secret files** in `k8s/secrets/`. Git ignores this folder, and Kustomize turns the files into Kubernetes Secrets.
+
+`k8s/secrets/grafana-admin.env`:
+```
+GRAFANA_ADMIN_PASSWORD=<choose a password>
+```
+`k8s/secrets/loki-s3.env`:
+```
+AWS_ACCESS_KEY_ID=<key>
+AWS_SECRET_ACCESS_KEY=<secret>
+```
+
+**3. Create the cluster, deploy everything and open Grafana:**
 
 ```bash
 minikube start -p logs --nodes 3 --driver docker --container-runtime containerd --cpus 2 --memory 2400
-kubectl apply -f k8s/00-namespaces.yaml
-kubectl -n logging create secret generic grafana-admin --from-literal=GRAFANA_ADMIN_PASSWORD=<password>
-kubectl -n logging create secret generic loki-s3 --from-literal=AWS_ACCESS_KEY_ID=<key> --from-literal=AWS_SECRET_ACCESS_KEY=<secret>
-```
-
-**3. Deploy everything and open Grafana:**
-
-```bash
 kubectl apply -k k8s
 kubectl -n logging port-forward svc/grafana 3000:3000
 ```

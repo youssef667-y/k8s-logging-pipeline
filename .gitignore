@@ -1,3 +1,4 @@
 secrets.env
 CLAUDE.md
 ROADMAP.md
+k8s/secrets/

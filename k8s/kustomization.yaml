@@ -13,3 +13,12 @@ resources:
   - 50-alloy-rbac.yaml
   - 51-alloy-config.yaml
   - 52-alloy.yaml
+secretGenerator:
+  - name: grafana-admin
+    namespace: logging
+    envs:
+      - secrets/grafana-admin.env
+  - name: loki-s3
+    namespace: logging
+    envs:
+      - secrets/loki-s3.env
