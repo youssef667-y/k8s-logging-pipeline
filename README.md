@@ -53,7 +53,7 @@ kubectl -n logging create secret generic loki-s3 --from-literal=AWS_ACCESS_KEY_I
 **3. Deploy everything and open Grafana:**
 
 ```bash
-kubectl apply -f k8s
+kubectl apply -k k8s
 kubectl -n logging port-forward svc/grafana 3000:3000
 ```
 

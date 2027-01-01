@@ -1,0 +1,15 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - 00-namespaces.yaml
+  - 10-log-script.yaml
+  - 20-checkout.yaml
+  - 21-payment.yaml
+  - 30-loki-config.yaml
+  - 31-loki.yaml
+  - 40-grafana.yaml
+  - 41-grafana-datasource.yaml
+  - 42-grafana-dashboard.yaml
+  - 50-alloy-rbac.yaml
+  - 51-alloy-config.yaml
+  - 52-alloy.yaml
